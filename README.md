@@ -61,7 +61,7 @@ The site never scans folders and never guesses. It reads the manifest, and loads
       "difficulty": "beginner",
       "tags": ["array", "hash-map", "loop"],
       "languages": ["c", "cpp", "python", "java"],
-      "author": "github-username"
+      "author": "mahie-cs"
     }
   ]
 }

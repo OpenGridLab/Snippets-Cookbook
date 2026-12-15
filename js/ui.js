@@ -57,11 +57,11 @@ function chipGroup(label, options, onPick) {
       for (const [value, button] of buttons) button.setAttribute('aria-pressed', String(value === current));
     },
     // countOf(value) returns a number, or null to hide the count.
-    setCounts(countOf) {
+    setCounts(countOf, showNumbers = false) {
       for (const [value, n] of counts) {
         const c = countOf(value);
-        n.hidden = c == null;
-        n.textContent = c == null ? '' : String(c);
+        n.hidden = !showNumbers || c == null;
+        n.textContent = (showNumbers && c != null) ? String(c) : '';
         buttons.get(value).classList.toggle('empty', c === 0);
       }
     },
@@ -91,9 +91,8 @@ export function createFilters(root, catalog, actions) {
   }
 
   return {
-    update(state, counts) {
+    update(state) {
       groups.category.set(state.category);
-      groups.category.setCounts((v) => (v === 'all' ? counts.total : counts.byCategory.get(v) || 0));
       groups.language.set(state.langFilter);
       groups.level.set(state.difficulty);
       groups.sort.set(state.sort);
@@ -246,9 +245,13 @@ export function renderDetail(root, catalog, name, state, actions) {
   const codeEl = h('code', {});
   const pre = h('pre', { tabindex: '0' }, codeEl);
   const fileName = h('span', { class: 'file' });
-  const copyButton = h('button', { type: 'button', class: 'copy', disabled: true }, 'Copy');
+
+  const copySvg = `<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="9" height="9" rx="2"/><path d="M4 12H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v1"/></svg>`;
+  const copyButton = h('button', { type: 'button', class: 'copy-icon-btn', disabled: true, 'aria-label': 'Copy code', title: 'Copy code' });
+  copyButton.innerHTML = copySvg;
+
   const errorBox = h('div', { class: 'code-error', hidden: true });
-  const panel = h('div', { role: 'tabpanel', class: 'code-body' }, fileName, pre, errorBox);
+  const panel = h('div', { role: 'tabpanel', class: 'code-body' }, copyButton, fileName, pre, errorBox);
 
   let source = '';
   let token = 0; // lets a late response from an earlier tab be ignored
@@ -259,7 +262,23 @@ export function renderDetail(root, catalog, name, state, actions) {
       type: 'button', role: 'tab', class: 'tab', id: `tab-${lang}`,
       onClick: () => { actions.rememberLang(lang); show(lang); },
     }, catalog.languages[lang].label));
-  const tablist = h('div', { role: 'tablist', class: 'tabs', 'aria-label': 'Language' }, tabs);
+
+  const tablist = h('div', {
+    role: 'tablist',
+    class: 'tabs',
+    'aria-label': 'Language',
+    onScroll: (e) => {
+      const el = e.target;
+      const wrap = el.closest('.tabs-wrap');
+      if (wrap) {
+        const canScrollRight = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+        const canScrollLeft = el.scrollLeft > 1;
+        wrap.classList.toggle('can-scroll-right', canScrollRight);
+        wrap.classList.toggle('can-scroll-left', canScrollLeft);
+      }
+    }
+  }, tabs);
+  const tabsWrap = h('div', { class: 'tabs-wrap' }, tablist);
 
   attachCopy(copyButton, () => source, announce);
 
@@ -286,6 +305,12 @@ export function renderDetail(root, catalog, name, state, actions) {
       source = text.trimEnd() + '\n';
       paintCode(codeEl, text.trimEnd(), lang);
       copyButton.disabled = false;
+      requestAnimationFrame(() => {
+        const canScrollRight = tablist.scrollLeft + tablist.clientWidth < tablist.scrollWidth - 1;
+        const canScrollLeft = tablist.scrollLeft > 1;
+        tabsWrap.classList.toggle('can-scroll-right', canScrollRight);
+        tabsWrap.classList.toggle('can-scroll-left', canScrollLeft);
+      });
     } catch (err) {
       if (mine !== token) return;
       pre.hidden = true;
@@ -312,6 +337,10 @@ export function renderDetail(root, catalog, name, state, actions) {
   });
 
   /* page */
+  const authorInfo = catalog.contributors?.[problem.author];
+  const authorName = authorInfo?.name || problem.author;
+  const authorUrl = authorInfo?.url || `https://github.com/${encodeURIComponent(problem.author)}`;
+
   root.append(h('article', { class: 'problem' },
     h('a', { class: 'back', href: '#problems' }, 'All problems'),
     heading,
@@ -320,11 +349,11 @@ export function renderDetail(root, catalog, name, state, actions) {
       h('button', { type: 'button', class: 'crumb', onClick: () => actions.openCategory(problem.category) }, categoryLabel),
       levelBadge(problem.difficulty),
       h('span', {}, 'by ',
-        h('a', { href: `https://github.com/${encodeURIComponent(problem.author)}`, rel: 'noopener' }, '@' + problem.author))),
+        h('a', { href: authorUrl, rel: 'noopener' }, '@' + authorName))),
     h('ul', { class: 'tags', 'aria-label': 'Tags' },
       problem.tags.map((t) => h('li', {}, h('button', { type: 'button', class: 'tag', onClick: () => actions.searchTag(t) }, t)))),
     h('section', { class: 'code-panel', 'aria-label': 'Solution' },
-      h('div', { class: 'code-bar' }, tablist, copyButton),
+      h('div', { class: 'code-bar' }, tabsWrap),
       panel)));
 
   show(current);
@@ -360,29 +389,60 @@ export function renderHome(root, catalog, actions) {
     )
   );
 
-  const used = new Set(catalog.problems.map((p) => p.category));
-  const activeCategories = catalog.categories.filter((c) => used.has(c.id));
-
-  const catCards = activeCategories.map((c) => {
-    const count = catalog.problems.filter((p) => p.category === c.id).length;
-    return h('button', {
-      type: 'button',
-      class: 'cat-card',
-      onClick: () => {
-        actions.openCategory(c.id);
-      }
-    },
-      h('h3', {}, c.label),
-      h('span', { class: 'cat-count' }, `${count} problem${count === 1 ? '' : 's'}`)
-    );
-  });
-
-  const categoriesSection = h('section', { class: 'home-categories' },
-    h('h2', { class: 'section-title' }, 'Popular Categories'),
-    h('div', { class: 'cat-grid' }, catCards)
+  const whoForSection = h('section', { class: 'home-section' },
+    h('h2', { class: 'section-title' }, "Who It's For"),
+    h('div', { class: 'who-grid' },
+      h('div', { class: 'who-card' },
+        h('h3', {}, 'First-Year Students'),
+        h('p', {}, 'Stuck on basic syntax, string manipulation, or file IO for your computer science coursework.')
+      ),
+      h('div', { class: 'who-card' },
+        h('h3', {}, 'Interview Candidates'),
+        h('p', {}, 'Reviewing core algorithms and data structures across multiple programming languages before technical rounds.')
+      ),
+      h('div', { class: 'who-card' },
+        h('h3', {}, 'Self-Taught Coders'),
+        h('p', {}, 'Looking for clean, minimal standard-library implementations without 20-minute video bloat or outdated forum answers.')
+      )
+    )
   );
 
-  root.append(hero, features, categoriesSection);
+  const faqs = [
+    {
+      q: 'Is CodePantry completely free to use?',
+      a: 'Yes, 100% free and open source under the MIT license. No subscriptions, no accounts, and no paywalls.'
+    },
+    {
+      q: 'Can I copy and paste these solutions directly?',
+      a: 'Yes, that is what the copy button is for. All solutions use standard libraries and clean, runnable code.'
+    },
+    {
+      q: 'Will CodePantry magically turn me into a 10x senior engineer overnight without practicing?',
+      a: 'Oh, absolutely. Just stare at the screen for 3 seconds, copy a snippet, and immediately demand a 300k salary. In reality, no: you actually have to read the code, understand how it works, and practice.'
+    },
+    {
+      q: 'Why not just search Stack Overflow or YouTube?',
+      a: 'Because you do not need a 5-minute sponsor plugin, a 10-minute life story, or 10-year-old broken code. CodePantry gives you tested, clean solutions under 30 lines in seconds.'
+    },
+    {
+      q: 'How are these solutions verified to actually work?',
+      a: 'Every solution file is compiled and executed against real test input files in automated CI test pipelines before being published.'
+    }
+  ];
+
+  const faqItems = faqs.map((f) =>
+    h('details', { class: 'faq-item' },
+      h('summary', { class: 'faq-question' }, f.q),
+      h('p', { class: 'faq-answer' }, f.a)
+    )
+  );
+
+  const faqSection = h('section', { class: 'home-section' },
+    h('h2', { class: 'section-title' }, 'Frequently Asked Questions'),
+    h('div', { class: 'faq-list' }, faqItems)
+  );
+
+  root.append(hero, features, whoForSection, faqSection);
 }
 
 /* ---------- About Page ---------- */

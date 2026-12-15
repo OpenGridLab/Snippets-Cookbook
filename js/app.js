@@ -92,8 +92,7 @@ async function start() {
 
   function updateList() {
     const shown = filterProblems(catalog.problems, state);
-    const forCounts = filterProblems(catalog.problems, state, 'category');
-    filters.update(state, { total: forCounts.length, byCategory: countByCategory(forCounts) });
+    filters.update(state);
     summary.update(state, shown.length);
     list.update(shown);
 

@@ -10,10 +10,11 @@ async function getJSON(url) {
 }
 
 export async function loadAll() {
-  const [manifest, categories, languages] = await Promise.all([
+  const [manifest, categories, languages, contributors] = await Promise.all([
     getJSON('problems.json'),
     getJSON('data/categories.json'),
     getJSON('data/languages.json'),
+    getJSON('data/contributors.json').catch(() => ({})),
   ]);
 
   const order = Object.keys(languages);
@@ -32,6 +33,7 @@ export async function loadAll() {
     problems,
     categories,
     languages,
+    contributors,
     byName: new Map(problems.map((p) => [p.name, p])),
     categoryLabel: new Map(categories.map((c) => [c.id, c.label])),
   };

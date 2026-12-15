@@ -1,6 +1,36 @@
 {
   "problems": [
     {
+      "name": "binary-search",
+      "title": "Binary Search",
+      "description": "Search a target integer in a sorted array using binary search in O(log n) time.",
+      "category": "sorting-searching",
+      "difficulty": "beginner",
+      "tags": ["binary-search", "array", "search"],
+      "languages": ["c", "cpp", "python", "js", "ts"],
+      "author": "mahie-cs"
+    },
+    {
+      "name": "climbing-stairs",
+      "title": "Climbing Stairs",
+      "description": "Calculate how many distinct ways you can climb n steps taking 1 or 2 steps at a time.",
+      "category": "math",
+      "difficulty": "beginner",
+      "tags": ["math", "dp", "fibonacci"],
+      "languages": ["c", "cpp", "python", "js", "ts"],
+      "author": "mahie-cs"
+    },
+    {
+      "name": "container-with-most-water",
+      "title": "Container With Most Water",
+      "description": "Find two lines that together with the x-axis form a container containing the most water.",
+      "category": "arrays",
+      "difficulty": "intermediate",
+      "tags": ["two-pointers", "array", "greedy"],
+      "languages": ["c", "cpp", "python", "js", "ts"],
+      "author": "mahie-cs"
+    },
+    {
       "name": "factorial",
       "title": "Factorial",
       "description": "Compute n! (n times every whole number below it) using a function that calls itself.",
@@ -8,17 +38,57 @@
       "difficulty": "beginner",
       "tags": ["recursion", "factorial", "math"],
       "languages": ["c", "cpp", "python", "java", "js", "rust"],
-      "author": "your-username"
+      "author": "mahie-cs"
     },
     {
       "name": "fizz-buzz",
       "title": "Fizz Buzz",
       "description": "Print numbers from 1 to n, replacing multiples of 3 with Fizz, multiples of 5 with Buzz, and multiples of both with FizzBuzz.",
-      "category": "basics",
+      "category": "math",
       "difficulty": "beginner",
       "tags": ["math", "loop", "conditional"],
       "languages": ["c", "cpp", "python", "java", "js", "rust", "go", "ts", "swift", "kotlin", "ruby", "php", "cs", "scala", "hs"],
-      "author": "department-student"
+      "author": "mahie-cs"
+    },
+    {
+      "name": "longest-substring",
+      "title": "Longest Substring Without Repeating Characters",
+      "description": "Find the length of the longest substring without repeating characters using sliding window.",
+      "category": "strings",
+      "difficulty": "intermediate",
+      "tags": ["sliding-window", "string", "hash-map"],
+      "languages": ["c", "cpp", "python", "js", "ts"],
+      "author": "mahie-cs"
+    },
+    {
+      "name": "maximum-subarray",
+      "title": "Maximum Subarray",
+      "description": "Find the contiguous subarray within an integer array which has the largest sum.",
+      "category": "arrays",
+      "difficulty": "intermediate",
+      "tags": ["dp", "array", "kadane"],
+      "languages": ["c", "cpp", "python", "js", "ts"],
+      "author": "mahie-cs"
+    },
+    {
+      "name": "median-two-arrays",
+      "title": "Median of Two Sorted Arrays",
+      "description": "Find the median of two sorted arrays of size m and n in O(log (m+n)) time.",
+      "category": "sorting-searching",
+      "difficulty": "advanced",
+      "tags": ["binary-search", "array", "divide-and-conquer"],
+      "languages": ["c", "cpp", "python", "js", "ts"],
+      "author": "mahie-cs"
+    },
+    {
+      "name": "merge-k-arrays",
+      "title": "Merge k Sorted Arrays",
+      "description": "Merge k sorted arrays into one single sorted array.",
+      "category": "arrays",
+      "difficulty": "advanced",
+      "tags": ["heap", "array", "sorting"],
+      "languages": ["c", "cpp", "python", "js", "ts"],
+      "author": "mahie-cs"
     },
     {
       "name": "reverse-string",
@@ -28,7 +98,17 @@
       "difficulty": "beginner",
       "tags": ["string", "reverse", "two-pointers"],
       "languages": ["c", "cpp", "python", "java", "js", "rust"],
-      "author": "your-username"
+      "author": "mahie-cs"
+    },
+    {
+      "name": "trapping-rain-water",
+      "title": "Trapping Rain Water",
+      "description": "Compute how much water can be trapped after raining given an elevation map.",
+      "category": "arrays",
+      "difficulty": "advanced",
+      "tags": ["two-pointers", "stack", "array"],
+      "languages": ["c", "cpp", "python", "js", "ts"],
+      "author": "mahie-cs"
     },
     {
       "name": "two-sum",
@@ -38,7 +118,27 @@
       "difficulty": "beginner",
       "tags": ["array", "hash-map", "loop"],
       "languages": ["c", "cpp", "python", "java", "js", "rust"],
-      "author": "your-username"
+      "author": "mahie-cs"
+    },
+    {
+      "name": "valid-palindrome",
+      "title": "Valid Palindrome",
+      "description": "Check if a string is a palindrome, considering only alphanumeric characters and ignoring cases.",
+      "category": "strings",
+      "difficulty": "beginner",
+      "tags": ["string", "two-pointers", "palindrome"],
+      "languages": ["c", "cpp", "python", "js", "ts"],
+      "author": "mahie-cs"
+    },
+    {
+      "name": "valid-parentheses",
+      "title": "Valid Parentheses",
+      "description": "Determine if an input string containing brackets is valid using a stack.",
+      "category": "data-structures",
+      "difficulty": "beginner",
+      "tags": ["stack", "string", "brackets"],
+      "languages": ["c", "cpp", "python", "js", "ts"],
+      "author": "mahie-cs"
     }
   ]
 }

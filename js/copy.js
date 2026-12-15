@@ -27,13 +27,36 @@ export async function copyText(text) {
 
 // Wire a button so it copies getText() and briefly says what happened.
 export function attachCopy(button, getText, announce) {
-  const idle = button.textContent;
   let timer = 0;
+  const originalTitle = button.getAttribute('title') || 'Copy code';
+  const checkSvg = `<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 5 8 14 4 10"/></svg>`;
+  const copySvg = button.innerHTML;
+
   button.addEventListener('click', async () => {
-    const ok = await copyText(getText());
-    button.textContent = ok ? 'Copied' : 'Copy failed';
-    announce(ok ? 'Code copied to clipboard' : 'Could not copy. Select the code and copy it by hand.');
+    const text = getText();
+    if (!text) return;
+    const ok = await copyText(text);
+    if (ok) {
+      button.classList.add('copied');
+      button.setAttribute('title', 'Copied!');
+      if (button.classList.contains('copy-icon-btn')) {
+        button.innerHTML = checkSvg;
+      } else {
+        button.textContent = 'Copied';
+      }
+      announce('Code copied to clipboard');
+    } else {
+      announce('Could not copy. Select the code and copy it by hand.');
+    }
     clearTimeout(timer);
-    timer = setTimeout(() => (button.textContent = idle), 1800);
+    timer = setTimeout(() => {
+      button.classList.remove('copied');
+      button.setAttribute('title', originalTitle);
+      if (button.classList.contains('copy-icon-btn')) {
+        button.innerHTML = copySvg;
+      } else {
+        button.textContent = 'Copy';
+      }
+    }, 1800);
   });
 }
