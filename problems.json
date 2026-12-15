@@ -11,6 +11,16 @@
       "author": "your-username"
     },
     {
+      "name": "fizz-buzz",
+      "title": "Fizz Buzz",
+      "description": "Print numbers from 1 to n, replacing multiples of 3 with Fizz, multiples of 5 with Buzz, and multiples of both with FizzBuzz.",
+      "category": "basics",
+      "difficulty": "beginner",
+      "tags": ["math", "loop", "conditional"],
+      "languages": ["c", "cpp", "python", "java", "js", "rust", "go", "ts", "swift", "kotlin", "ruby", "php", "cs", "scala", "hs"],
+      "author": "department-student"
+    },
+    {
       "name": "reverse-string",
       "title": "Reverse a String",
       "description": "Read one line of text and print its characters in reverse order.",

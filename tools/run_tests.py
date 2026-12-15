@@ -55,6 +55,47 @@ def plan_rust(src, work):
     return ["rustc", "-O", "-o", str(exe), str(src)], [str(exe)]
 
 
+def plan_go(src, work):
+    exe = work / ("prog.exe" if os.name == "nt" else "prog")
+    return ["go", "build", "-o", str(exe), str(src)], [str(exe)]
+
+
+def plan_ts(src, work):
+    return None, ["node", str(src)]
+
+
+def plan_swift(src, work):
+    exe = work / ("prog.exe" if os.name == "nt" else "prog")
+    return ["swiftc", "-o", str(exe), str(src)], [str(exe)]
+
+
+def plan_kotlin(src, work):
+    jar = work / "prog.jar"
+    return ["kotlinc", str(src), "-include-runtime", "-d", str(jar)], ["java", "-jar", str(jar)]
+
+
+def plan_ruby(src, work):
+    return None, ["ruby", str(src)]
+
+
+def plan_php(src, work):
+    return None, ["php", str(src)]
+
+
+def plan_cs(src, work):
+    exe = work / ("prog.exe" if os.name == "nt" else "prog")
+    return ["csc", f"/out:{exe}", str(src)], [str(exe)]
+
+
+def plan_scala(src, work):
+    return ["scalac", "-d", str(work), str(src)], ["scala", "-cp", str(work), "Main"]
+
+
+def plan_hs(src, work):
+    exe = work / ("prog.exe" if os.name == "nt" else "prog")
+    return ["ghc", "-outputdir", str(work), "-o", str(exe), str(src)], [str(exe)]
+
+
 # language key -> (programs that must be installed, planner)
 RUNNERS = {
     "c": (["gcc"], plan_c),
@@ -63,6 +104,15 @@ RUNNERS = {
     "java": (["javac", "java"], plan_java),
     "js": (["node"], plan_js),
     "rust": (["rustc"], plan_rust),
+    "go": (["go"], plan_go),
+    "ts": (["node"], plan_ts),
+    "swift": (["swiftc"], plan_swift),
+    "kotlin": (["kotlinc", "java"], plan_kotlin),
+    "ruby": (["ruby"], plan_ruby),
+    "php": (["php"], plan_php),
+    "cs": (["csc"], plan_cs),
+    "scala": (["scalac", "scala"], plan_scala),
+    "hs": (["ghc"], plan_hs),
 }
 
 

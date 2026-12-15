@@ -4,5 +4,14 @@
   "python": { "label": "Python",     "ext": "py" },
   "java":   { "label": "Java",       "ext": "java" },
   "js":     { "label": "JavaScript", "ext": "js" },
-  "rust":   { "label": "Rust",       "ext": "rs" }
+  "rust":   { "label": "Rust",       "ext": "rs" },
+  "go":     { "label": "Go",         "ext": "go" },
+  "ts":     { "label": "TypeScript", "ext": "ts" },
+  "swift":  { "label": "Swift",      "ext": "swift" },
+  "kotlin": { "label": "Kotlin",     "ext": "kt" },
+  "ruby":   { "label": "Ruby",       "ext": "rb" },
+  "php":    { "label": "PHP",        "ext": "php" },
+  "cs":     { "label": "C#",         "ext": "cs" },
+  "scala":  { "label": "Scala",      "ext": "scala" },
+  "hs":     { "label": "Haskell",    "ext": "hs" }
 }

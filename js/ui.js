@@ -122,7 +122,10 @@ function card(problem, catalog) {
   return h('li', {},
     h('a', { class: 'card', href: '#' + problem.name },
       h('h2', { class: 'card-title' }, problem.title),
-      h('p', { class: 'card-desc' }, problem.description),
+      h('div', { class: 'desc-wrap' },
+        h('p', { class: 'card-desc' }, problem.description),
+        h('span', { class: 'show-more' }, 'show more')
+      ),
       h('div', { class: 'card-meta' }, levelBadge(problem.difficulty), h('span', { class: 'langs' }, langs))));
 }
 
