@@ -119,6 +119,20 @@ export function createSummary(root, actions) {
 
 function card(problem, catalog) {
   const langs = problem.languages.map((l) => h('span', { class: 'lang' }, catalog.languages[l].label));
+  const langsEl = h('span', {
+    class: 'langs',
+    onScroll: (e) => {
+      const el = e.target;
+      const wrap = el.closest('.langs-wrap');
+      if (wrap) {
+        const canScroll = el.scrollWidth > el.clientWidth + 1;
+        const atEnd = el.scrollLeft >= el.scrollWidth - el.clientWidth - 1;
+        wrap.classList.toggle('can-scroll', canScroll && !atEnd);
+      }
+    }
+  }, langs);
+  const langsWrap = h('div', { class: 'langs-wrap' }, langsEl);
+
   return h('li', {},
     h('a', { class: 'card', href: '#' + problem.name },
       h('h2', { class: 'card-title' }, problem.title),
@@ -126,7 +140,7 @@ function card(problem, catalog) {
         h('p', { class: 'card-desc' }, problem.description),
         h('span', { class: 'show-more' }, 'show more')
       ),
-      h('div', { class: 'card-meta' }, levelBadge(problem.difficulty), h('span', { class: 'langs' }, langs))));
+      h('div', { class: 'card-meta' }, levelBadge(problem.difficulty), langsWrap)));
 }
 
 export function createList(root, catalog, actions) {
@@ -140,6 +154,27 @@ export function createList(root, catalog, actions) {
   let items = [];
   let shown = 0;
 
+  function checkCardLayouts() {
+    for (const li of ul.children) {
+      const desc = li.querySelector('.card-desc');
+      const wrap = li.querySelector('.desc-wrap');
+      if (desc && wrap) {
+        const isTruncated = desc.scrollHeight > desc.clientHeight + 2;
+        wrap.classList.toggle('has-more', isTruncated);
+      }
+
+      const langs = li.querySelector('.langs');
+      const langsWrap = li.querySelector('.langs-wrap');
+      if (langs && langsWrap) {
+        const canScroll = langs.scrollWidth > langs.clientWidth + 1;
+        const atEnd = langs.scrollLeft >= langs.scrollWidth - langs.clientWidth - 1;
+        langsWrap.classList.toggle('can-scroll', canScroll && !atEnd);
+      }
+    }
+  }
+
+  window.addEventListener('resize', checkCardLayouts);
+
   // Long lists render in chunks so the page stays quick.
   function addChunk() {
     const next = items.slice(shown, shown + CONFIG.pageSize);
@@ -150,6 +185,7 @@ export function createList(root, catalog, actions) {
     shown += next.length;
     more.hidden = shown >= items.length;
     more.textContent = `Show more (${items.length - shown} left)`;
+    requestAnimationFrame(checkCardLayouts);
     return firstNew;
   }
 
@@ -277,7 +313,7 @@ export function renderDetail(root, catalog, name, state, actions) {
 
   /* page */
   root.append(h('article', { class: 'problem' },
-    h('a', { class: 'back', href: '#' }, 'All problems'),
+    h('a', { class: 'back', href: '#problems' }, 'All problems'),
     heading,
     h('p', { class: 'lede' }, problem.description),
     h('div', { class: 'byline' },
@@ -293,6 +329,95 @@ export function renderDetail(root, catalog, name, state, actions) {
 
   show(current);
   return { heading, title: problem.title };
+}
+
+/* ---------- Home Landing Page ---------- */
+
+export function renderHome(root, catalog, actions) {
+  root.replaceChildren();
+
+  const hero = h('section', { class: 'hero' },
+    h('h1', { class: 'hero-title' }, 'CodePantry'),
+    h('p', { class: 'hero-lede' }, 'Short, tested solutions to common programming problems. Search it, copy it, learn from it.'),
+    h('div', { class: 'hero-actions' },
+      h('a', { class: 'btn primary lg', href: '#problems' }, 'Browse Problems'),
+      h('a', { class: 'btn lg', href: '#about' }, 'Learn About Us')
+    )
+  );
+
+  const features = h('section', { class: 'features' },
+    h('div', { class: 'feature-card' },
+      h('h3', {}, 'Short & Clean'),
+      h('p', {}, 'Every solution is concise, tested, and under 30 lines of code.')
+    ),
+    h('div', { class: 'feature-card' },
+      h('h3', {}, '100% Tested'),
+      h('p', {}, 'Automated CI test suites run every snippet against real test inputs.')
+    ),
+    h('div', { class: 'feature-card' },
+      h('h3', {}, 'Multi-Language'),
+      h('p', {}, 'Compare implementations side by side in C, C++, Python, Java, JS, Rust, and more.')
+    )
+  );
+
+  const used = new Set(catalog.problems.map((p) => p.category));
+  const activeCategories = catalog.categories.filter((c) => used.has(c.id));
+
+  const catCards = activeCategories.map((c) => {
+    const count = catalog.problems.filter((p) => p.category === c.id).length;
+    return h('button', {
+      type: 'button',
+      class: 'cat-card',
+      onClick: () => {
+        actions.openCategory(c.id);
+      }
+    },
+      h('h3', {}, c.label),
+      h('span', { class: 'cat-count' }, `${count} problem${count === 1 ? '' : 's'}`)
+    );
+  });
+
+  const categoriesSection = h('section', { class: 'home-categories' },
+    h('h2', { class: 'section-title' }, 'Popular Categories'),
+    h('div', { class: 'cat-grid' }, catCards)
+  );
+
+  root.append(hero, features, categoriesSection);
+}
+
+/* ---------- About Page ---------- */
+
+export function renderAbout(root) {
+  root.replaceChildren();
+
+  const article = h('article', { class: 'about-page' },
+    h('h1', { class: 'detail-title' }, 'About CodePantry'),
+    h('p', { class: 'lede' }, 'Built by students, for students. Free and open source under the MIT license.'),
+
+    h('section', { class: 'about-section' },
+      h('h2', {}, 'Why CodePantry?'),
+      h('p', {}, 'Every programming student hits the same wall: "How do I read a file in C++?", "How do I reverse a string in Python?", or "How do I solve Two Sum in Java?". Answers exist, but they are often scattered across long blog posts, videos, or outdated forum threads.'),
+      h('p', {}, 'CodePantry provides one clean, fast place where every solution is short, tested by automated CI test suites, and viewable in multiple languages side by side.')
+    ),
+
+    h('section', { class: 'about-section' },
+      h('h2', {}, 'Key Features'),
+      h('ul', { class: 'about-list' },
+        h('li', {}, h('strong', {}, 'Fast & Lightweight: '), 'Plain HTML, CSS, and JS with zero framework bloat and instant loading.'),
+        h('li', {}, h('strong', {}, 'Tested Code: '), 'Every solution is validated against automated test cases before publication.'),
+        h('li', {}, h('strong', {}, 'One-Tap Copy: '), 'Instantly copy code to your clipboard with clean formatting.'),
+        h('li', {}, h('strong', {}, 'Open Source: '), 'Anyone can contribute new problems or language solutions on GitHub.')
+      )
+    ),
+
+    h('section', { class: 'about-section' },
+      h('h2', {}, 'How to Contribute'),
+      h('p', {}, 'CodePantry is driven by a single manifest file (problems.json) and solution folders. Adding a problem or solution is as simple as opening a pull request.'),
+      h('a', { class: 'btn primary', href: 'https://github.com/', rel: 'noopener' }, 'View on GitHub')
+    )
+  );
+
+  root.append(article);
 }
 
 /* ---------- Load failure ---------- */

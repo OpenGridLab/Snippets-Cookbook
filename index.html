@@ -23,9 +23,14 @@
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
-  <header class="top-wrap">
+  <header class="top-wrap" id="top-wrap">
     <div class="top">
-      <a class="brand" href="#">CodePantry</a>
+      <a class="brand" href="#home">CodePantry</a>
+      <nav class="nav-links">
+        <a class="nav-link" id="nav-home" href="#home">Home</a>
+        <a class="nav-link" id="nav-problems" href="#problems">Problems</a>
+        <a class="nav-link" id="nav-about" href="#about">About</a>
+      </nav>
       <a class="repo" id="repo" href="https://github.com/" rel="noopener" hidden>GitHub</a>
       <button class="ghost" id="theme" type="button">Dark</button>
     </div>
@@ -60,10 +65,12 @@
   <div class="layout">
     <main id="main" tabindex="-1">
       <p class="loading">Loading problems…</p>
+      <div id="view-home" hidden></div>
       <div id="view-list" hidden>
         <div id="summary" class="count-row"></div>
         <div id="results"></div>
       </div>
+      <div id="view-about" hidden></div>
       <div id="view-detail" hidden></div>
     </main>
   </div>

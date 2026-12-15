@@ -4,19 +4,23 @@ import { CONFIG } from './config.js';
 import { loadAll } from './data.js';
 import { state, setState, subscribe } from './state.js';
 import { filterProblems, countByCategory, activeFilterCount } from './search.js';
-import { createFilters, createSummary, createList, renderDetail, renderFatal, announce } from './ui.js';
+import { createFilters, createSummary, createList, renderDetail, renderHome, renderAbout, renderFatal, announce } from './ui.js';
 import { createPanel } from './panel.js';
 
 const $ = (id) => document.getElementById(id);
 
 const main = $('main');
+const topWrap = $('top-wrap');
 const searchBox = $('q');
 const themeButton = $('theme');
+const homeView = $('view-home');
 const listView = $('view-list');
+const aboutView = $('view-about');
 const detailView = $('view-detail');
 const filterButton = $('filter-btn');
 const filterBadge = $('filter-badge');
 const applyButton = $('panel-apply');
+const searchFilterBar = document.querySelector('.search-filter-bar');
 
 /* ---------- Theme ---------- */
 
@@ -31,18 +35,19 @@ function applyTheme() {
   themeButton.title = `Switch to ${next.toLowerCase()} theme`;
 }
 
-/* ---------- Routing: #two-sum opens a problem, no hash shows the list ---------- */
+/* ---------- Routing ---------- */
 
 function readRoute() {
   try {
-    return decodeURIComponent(location.hash.slice(1)) || null;
+    const route = decodeURIComponent(location.hash.slice(1)).trim();
+    return route || 'home';
   } catch {
-    return null;
+    return 'home';
   }
 }
 
 function goToList() {
-  if (location.hash) location.hash = '';
+  if (location.hash !== '#problems') location.hash = '#problems';
 }
 
 /* ---------- Start ---------- */
@@ -100,19 +105,56 @@ async function start() {
     if (state.query) announce(`${shown.length} problem${shown.length === 1 ? '' : 's'} found`);
   }
 
+  function animateView(viewEl) {
+    viewEl.classList.remove('page-in');
+    void viewEl.offsetWidth;
+    viewEl.classList.add('page-in');
+  }
+
   function showRoute() {
-    if (state.route) {
-      listView.hidden = true;
+    const route = state.route || 'home';
+
+    homeView.hidden = true;
+    listView.hidden = true;
+    aboutView.hidden = true;
+    detailView.hidden = true;
+
+    if (topWrap) {
+      topWrap.hidden = route === 'home';
+    }
+
+    $('nav-home')?.classList.toggle('active', route === 'home');
+    $('nav-problems')?.classList.toggle('active', route === 'problems');
+    $('nav-about')?.classList.toggle('active', route === 'about');
+
+    if (searchFilterBar) {
+      searchFilterBar.hidden = route !== 'problems';
+    }
+
+    if (route === 'home') {
+      homeView.hidden = false;
+      renderHome(homeView, catalog, actions);
+      animateView(homeView);
+      document.title = `${CONFIG.title} : Home`;
+      window.scrollTo(0, 0);
+    } else if (route === 'about') {
+      aboutView.hidden = false;
+      renderAbout(aboutView);
+      animateView(aboutView);
+      document.title = `About : ${CONFIG.title}`;
+      window.scrollTo(0, 0);
+    } else if (route === 'problems') {
+      listView.hidden = false;
+      updateList();
+      animateView(listView);
+      document.title = `Problems : ${CONFIG.title}`;
+    } else {
       detailView.hidden = false;
-      const { heading, title } = renderDetail(detailView, catalog, state.route, state, actions);
-      document.title = `${title} · ${CONFIG.title}`;
+      const { heading, title } = renderDetail(detailView, catalog, route, state, actions);
+      animateView(detailView);
+      document.title = `${title} : ${CONFIG.title}`;
       window.scrollTo(0, 0);
       if (!panel.isOpen()) heading.focus({ preventScroll: true });
-    } else {
-      detailView.hidden = true;
-      listView.hidden = false;
-      document.title = CONFIG.title;
-      updateList();
     }
   }
 
