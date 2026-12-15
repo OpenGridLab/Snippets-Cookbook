@@ -1,0 +1,12 @@
+[
+  { "id": "basics",            "label": "Basics" },
+  { "id": "strings",           "label": "Strings" },
+  { "id": "arrays",            "label": "Arrays" },
+  { "id": "sorting-searching", "label": "Sorting and searching" },
+  { "id": "file-io",           "label": "File I/O" },
+  { "id": "data-structures",   "label": "Data structures" },
+  { "id": "recursion",         "label": "Recursion" },
+  { "id": "oop",               "label": "Classes and objects" },
+  { "id": "math",              "label": "Math" },
+  { "id": "errors",            "label": "Errors and exceptions" }
+]

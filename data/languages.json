@@ -1,0 +1,8 @@
+{
+  "c":      { "label": "C",          "ext": "c" },
+  "cpp":    { "label": "C++",        "ext": "cpp" },
+  "python": { "label": "Python",     "ext": "py" },
+  "java":   { "label": "Java",       "ext": "java" },
+  "js":     { "label": "JavaScript", "ext": "js" },
+  "rust":   { "label": "Rust",       "ext": "rs" }
+}

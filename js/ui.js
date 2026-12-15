@@ -1,0 +1,306 @@
+// Everything that draws on the page. Data goes in, DOM comes out.
+// Text is always set as text (never as HTML), except highlighted code,
+// which highlight.js escapes itself.
+
+import { CONFIG, solutionFileName } from './config.js';
+import { loadSolution } from './data.js';
+import { attachCopy } from './copy.js';
+
+const LEVELS = { beginner: 1, intermediate: 2, advanced: 3 };
+const LEVEL_LABELS = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
+
+// Tiny element builder: h('a', { href: '#x', onClick: fn }, 'text', child)
+export function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value == null || value === false) continue;
+    if (key === 'class') el.className = value;
+    else if (key.startsWith('on')) el.addEventListener(key.slice(2).toLowerCase(), value);
+    else el.setAttribute(key, value === true ? '' : value);
+  }
+  for (const child of children.flat()) {
+    if (child != null && child !== false) el.append(child);
+  }
+  return el;
+}
+
+export function announce(message) {
+  const box = document.getElementById('status');
+  if (!box) return;
+  box.textContent = '';
+  requestAnimationFrame(() => (box.textContent = message));
+}
+
+function levelBadge(difficulty) {
+  const filled = LEVELS[difficulty] || 1;
+  const dots = [1, 2, 3].map((i) =>
+    h('span', { class: 'dot' + (i <= filled ? ' on' : ''), 'aria-hidden': 'true' }));
+  return h('span', { class: 'level' }, h('span', { class: 'dots' }, dots), LEVEL_LABELS[difficulty] || difficulty);
+}
+
+/* ---------- Sort and filter panel ---------- */
+
+function chipGroup(label, options, onPick) {
+  const buttons = new Map();
+  const counts = new Map();
+  const el = h('div', { class: 'chips', role: 'group', 'aria-label': label });
+  for (const [value, text] of options) {
+    const n = h('span', { class: 'n', hidden: true });
+    const button = h('button', { type: 'button', class: 'chip', onClick: () => onPick(value) }, text, n);
+    buttons.set(value, button);
+    counts.set(value, n);
+    el.append(button);
+  }
+  return {
+    el,
+    set(current) {
+      for (const [value, button] of buttons) button.setAttribute('aria-pressed', String(value === current));
+    },
+    // countOf(value) returns a number, or null to hide the count.
+    setCounts(countOf) {
+      for (const [value, n] of counts) {
+        const c = countOf(value);
+        n.hidden = c == null;
+        n.textContent = c == null ? '' : String(c);
+        buttons.get(value).classList.toggle('empty', c === 0);
+      }
+    },
+  };
+}
+
+export function createFilters(root, catalog, actions) {
+  // Only categories that have at least one problem. Empty ones would look unfinished.
+  const used = new Set(catalog.problems.map((p) => p.category));
+  const groups = {
+    category: chipGroup('Category',
+      [['all', 'All'], ...catalog.categories.filter((c) => used.has(c.id)).map((c) => [c.id, c.label])],
+      actions.setCategory),
+    language: chipGroup('Language',
+      [['all', 'Any'], ...Object.entries(catalog.languages).map(([key, v]) => [key, v.label])],
+      actions.setLangFilter),
+    level: chipGroup('Level',
+      [['all', 'Any'], ...Object.keys(LEVELS).map((k) => [k, LEVEL_LABELS[k]])],
+      actions.setDifficulty),
+    sort: chipGroup('Sort by',
+      [['default', 'Default'], ['easiest', 'Easiest first'], ['hardest', 'Hardest first']],
+      actions.setSort),
+  };
+  const titles = { category: 'Category', language: 'Language', level: 'Level', sort: 'Sort by' };
+  for (const [key, group] of Object.entries(groups)) {
+    root.append(h('div', { class: 'fgroup' }, h('h3', {}, titles[key]), group.el));
+  }
+
+  return {
+    update(state, counts) {
+      groups.category.set(state.category);
+      groups.category.setCounts((v) => (v === 'all' ? counts.total : counts.byCategory.get(v) || 0));
+      groups.language.set(state.langFilter);
+      groups.level.set(state.difficulty);
+      groups.sort.set(state.sort);
+    },
+  };
+}
+
+// "3 problems" above the list, plus a way to clear everything.
+export function createSummary(root, actions) {
+  const count = h('p', { class: 'count', 'aria-live': 'polite' });
+  const clear = h('button', { type: 'button', class: 'link', onClick: actions.clearFilters }, 'Clear filters');
+  root.append(count, clear);
+  return {
+    update(state, shown) {
+      count.textContent = `${shown} problem${shown === 1 ? '' : 's'}`;
+      clear.hidden = !(state.query || state.category !== 'all' || state.difficulty !== 'all'
+        || state.langFilter !== 'all' || state.sort !== 'default');
+    },
+  };
+}
+
+/* ---------- The list ---------- */
+
+function card(problem, catalog) {
+  const langs = problem.languages.map((l) => h('span', { class: 'lang' }, catalog.languages[l].label));
+  return h('li', {},
+    h('a', { class: 'card', href: '#' + problem.name },
+      h('h2', { class: 'card-title' }, problem.title),
+      h('p', { class: 'card-desc' }, problem.description),
+      h('div', { class: 'card-meta' }, levelBadge(problem.difficulty), h('span', { class: 'langs' }, langs))));
+}
+
+export function createList(root, catalog, actions) {
+  const ul = h('ul', { class: 'cards' });
+  const empty = h('div', { class: 'empty', hidden: true },
+    h('p', {}, 'No problems match. Try fewer words or clear the filters.'),
+    h('button', { type: 'button', class: 'btn', onClick: actions.clearFilters }, 'Clear filters'));
+  const more = h('button', { type: 'button', class: 'btn more', hidden: true });
+  root.append(ul, empty, more);
+
+  let items = [];
+  let shown = 0;
+
+  // Long lists render in chunks so the page stays quick.
+  function addChunk() {
+    const next = items.slice(shown, shown + CONFIG.pageSize);
+    const fragment = document.createDocumentFragment();
+    for (const p of next) fragment.append(card(p, catalog));
+    ul.append(fragment);
+    const firstNew = ul.children[shown];
+    shown += next.length;
+    more.hidden = shown >= items.length;
+    more.textContent = `Show more (${items.length - shown} left)`;
+    return firstNew;
+  }
+
+  more.addEventListener('click', () => {
+    const firstNew = addChunk();
+    if (firstNew) firstNew.querySelector('a').focus();
+  });
+
+  return {
+    update(list) {
+      items = list;
+      shown = 0;
+      ul.replaceChildren();
+      empty.hidden = list.length > 0;
+      addChunk();
+    },
+  };
+}
+
+/* ---------- One problem ---------- */
+
+function pickLanguage(problem, state) {
+  for (const l of [state.lang, CONFIG.defaultLanguage]) {
+    if (l && problem.languages.includes(l)) return l;
+  }
+  return problem.languages[0];
+}
+
+function paintCode(codeEl, source, lang) {
+  codeEl.className = `hljs language-${lang}`;
+  const hl = window.hljs;
+  if (hl && hl.getLanguage(lang)) {
+    // Highlight only the code on screen, never the whole page.
+    codeEl.innerHTML = hl.highlight(source, { language: lang, ignoreIllegals: true }).value;
+  } else {
+    codeEl.textContent = source;
+  }
+}
+
+// Returns the page heading so the caller can move focus to it.
+export function renderDetail(root, catalog, name, state, actions) {
+  root.replaceChildren();
+  const problem = catalog.byName.get(name);
+
+  if (!problem) {
+    const heading = h('h1', { class: 'detail-title', tabindex: '-1' }, 'Problem not found');
+    root.append(h('div', { class: 'empty' },
+      heading,
+      h('p', {}, `There is no problem called "${name}". It may have been renamed.`),
+      h('a', { class: 'btn', href: '#' }, 'Browse all problems')));
+    return { heading, title: 'Not found' };
+  }
+
+  const heading = h('h1', { class: 'detail-title', tabindex: '-1' }, problem.title);
+  const categoryLabel = catalog.categoryLabel.get(problem.category) || problem.category;
+
+  /* code panel */
+  const codeEl = h('code', {});
+  const pre = h('pre', { tabindex: '0' }, codeEl);
+  const fileName = h('span', { class: 'file' });
+  const copyButton = h('button', { type: 'button', class: 'copy', disabled: true }, 'Copy');
+  const errorBox = h('div', { class: 'code-error', hidden: true });
+  const panel = h('div', { role: 'tabpanel', class: 'code-body' }, fileName, pre, errorBox);
+
+  let source = '';
+  let token = 0; // lets a late response from an earlier tab be ignored
+  let current = pickLanguage(problem, state);
+
+  const tabs = problem.languages.map((lang) =>
+    h('button', {
+      type: 'button', role: 'tab', class: 'tab', id: `tab-${lang}`,
+      onClick: () => { actions.rememberLang(lang); show(lang); },
+    }, catalog.languages[lang].label));
+  const tablist = h('div', { role: 'tablist', class: 'tabs', 'aria-label': 'Language' }, tabs);
+
+  attachCopy(copyButton, () => source, announce);
+
+  async function show(lang) {
+    const mine = ++token;
+    current = lang;
+    problem.languages.forEach((l, i) => {
+      const selected = l === lang;
+      tabs[i].setAttribute('aria-selected', String(selected));
+      tabs[i].tabIndex = selected ? 0 : -1;
+    });
+    panel.setAttribute('aria-labelledby', `tab-${lang}`);
+    fileName.textContent = solutionFileName(problem.name, lang, catalog.languages[lang].ext);
+    errorBox.hidden = true;
+    pre.hidden = false;
+    copyButton.disabled = true;
+    source = '';
+    codeEl.className = '';
+    codeEl.textContent = 'Loading…';
+
+    try {
+      const text = await loadSolution(problem, lang, catalog.languages);
+      if (mine !== token) return;
+      source = text.trimEnd() + '\n';
+      paintCode(codeEl, text.trimEnd(), lang);
+      copyButton.disabled = false;
+    } catch (err) {
+      if (mine !== token) return;
+      pre.hidden = true;
+      errorBox.hidden = false;
+      errorBox.replaceChildren(
+        h('p', {}, 'This solution could not be loaded. Check your connection and try again.'),
+        h('button', { type: 'button', class: 'btn', onClick: () => show(lang) }, 'Try again'));
+    }
+  }
+
+  tablist.addEventListener('keydown', (e) => {
+    const n = problem.languages.length;
+    const i = problem.languages.indexOf(current);
+    let next = null;
+    if (e.key === 'ArrowRight') next = (i + 1) % n;
+    else if (e.key === 'ArrowLeft') next = (i - 1 + n) % n;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = n - 1;
+    if (next === null) return;
+    e.preventDefault();
+    tabs[next].focus();
+    actions.rememberLang(problem.languages[next]);
+    show(problem.languages[next]);
+  });
+
+  /* page */
+  root.append(h('article', { class: 'problem' },
+    h('a', { class: 'back', href: '#' }, 'All problems'),
+    heading,
+    h('p', { class: 'lede' }, problem.description),
+    h('div', { class: 'byline' },
+      h('button', { type: 'button', class: 'crumb', onClick: () => actions.openCategory(problem.category) }, categoryLabel),
+      levelBadge(problem.difficulty),
+      h('span', {}, 'by ',
+        h('a', { href: `https://github.com/${encodeURIComponent(problem.author)}`, rel: 'noopener' }, '@' + problem.author))),
+    h('ul', { class: 'tags', 'aria-label': 'Tags' },
+      problem.tags.map((t) => h('li', {}, h('button', { type: 'button', class: 'tag', onClick: () => actions.searchTag(t) }, t)))),
+    h('section', { class: 'code-panel', 'aria-label': 'Solution' },
+      h('div', { class: 'code-bar' }, tablist, copyButton),
+      panel)));
+
+  show(current);
+  return { heading, title: problem.title };
+}
+
+/* ---------- Load failure ---------- */
+
+export function renderFatal(root, err) {
+  const fromFile = location.protocol === 'file:';
+  root.replaceChildren(h('div', { class: 'empty' },
+    h('h1', { class: 'detail-title' }, 'CodePantry could not load'),
+    h('p', {}, fromFile
+      ? 'This page was opened as a file. It loads its data with fetch, so it has to be opened through a local server:'
+      : err.message),
+    fromFile ? h('pre', { class: 'plain' }, h('code', {}, 'python3 -m http.server 8000')) : null,
+    fromFile ? h('p', {}, 'Then open http://localhost:8000') : null));
+}

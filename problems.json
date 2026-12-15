@@ -1,0 +1,34 @@
+{
+  "problems": [
+    {
+      "name": "factorial",
+      "title": "Factorial",
+      "description": "Compute n! (n times every whole number below it) using a function that calls itself.",
+      "category": "recursion",
+      "difficulty": "beginner",
+      "tags": ["recursion", "factorial", "math"],
+      "languages": ["c", "cpp", "python", "java", "js", "rust"],
+      "author": "your-username"
+    },
+    {
+      "name": "reverse-string",
+      "title": "Reverse a String",
+      "description": "Read one line of text and print its characters in reverse order.",
+      "category": "strings",
+      "difficulty": "beginner",
+      "tags": ["string", "reverse", "two-pointers"],
+      "languages": ["c", "cpp", "python", "java", "js", "rust"],
+      "author": "your-username"
+    },
+    {
+      "name": "two-sum",
+      "title": "Two Sum",
+      "description": "Given a list of numbers and a target, find the positions of the two numbers that add up to the target.",
+      "category": "arrays",
+      "difficulty": "beginner",
+      "tags": ["array", "hash-map", "loop"],
+      "languages": ["c", "cpp", "python", "java", "js", "rust"],
+      "author": "your-username"
+    }
+  ]
+}
