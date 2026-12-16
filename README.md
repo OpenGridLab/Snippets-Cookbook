@@ -4,7 +4,7 @@
 
 Built by students for the students. Free and open source.
 
-> **Status:** early version. The site, the tooling and 3 starter problems work. This README is the project plan, and we are now growing the problem list toward 50.
+> **Status:** early version. The site, the tooling and the problems work. This README is the project plan, and we are now growing the problem list toward 50.
 
 ---
 
