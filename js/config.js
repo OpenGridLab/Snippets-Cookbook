@@ -5,7 +5,7 @@ export const CONFIG = {
   version: '0.1.0',
   // Set this once the repository exists, e.g. 'https://github.com/our-org/codepantry'.
   // While it is empty, the GitHub link in the header stays hidden.
-  repoUrl: '',
+  repoUrl: 'https://github.com/OpenGridLab/Snippets-Cookbook',
   // Opening a problem shows this language first (unless the person chose another before).
   defaultLanguage: 'python',
   // The list renders this many problems at a time.

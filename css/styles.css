@@ -58,6 +58,7 @@ html { -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
+  overflow-x: clip; /* a safety net: nothing should reach this, but the page must never scroll sideways */
   background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
@@ -91,22 +92,34 @@ button, input, select, textarea {
   border-bottom: 1px solid var(--rule);
 }
 
+/* Phones: title on the left, GitHub and theme on the right, links on their own row below. */
 .top {
   max-width: 72rem; margin: 0 auto;
   padding: 0.7rem 1.25rem 0.5rem;
-  display: flex; align-items: center; gap: 0.6rem 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "brand repo theme"
+    "nav   nav  nav";
+  align-items: center; gap: 0.4rem 0.6rem;
 }
 
 .brand {
+  grid-area: brand; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font: 700 1.4rem/1.2 var(--serif);
   letter-spacing: -0.01em;
   color: var(--ink); text-decoration: none;
 }
 
 .nav-links {
-  display: flex; align-items: center; gap: 0.25rem; margin-right: auto;
+  grid-area: nav; min-width: 0;
+  display: flex; align-items: center; gap: 0.25rem;
+  overflow-x: auto; scrollbar-width: none;
 }
+.nav-links::-webkit-scrollbar { display: none; }
 .nav-link {
+  flex: none;
   padding: 0.35rem 0.75rem;
   color: var(--ink-soft); text-decoration: none; font-weight: 600; font-size: 0.95rem;
   border-radius: 6px;
@@ -114,8 +127,21 @@ button, input, select, textarea {
 .nav-link:hover { color: var(--ink); background: var(--surface-2); }
 .nav-link.active { color: var(--accent); background: var(--surface-2); }
 
-.repo { color: var(--ink-soft); }
-#theme { }
+.repo {
+  grid-area: repo;
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  color: var(--ink); text-decoration: none;
+}
+#theme { grid-area: theme; }
+
+/* Very narrow phones: the GitHub button keeps only its icon so nothing overflows. */
+@media (max-width: 24rem) {
+  .repo { padding: 0.4rem 0.65rem; }
+  .repo-text {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+}
 
 .search-filter-bar {
   max-width: 72rem; margin: 0 auto;
@@ -152,15 +178,18 @@ button, input, select, textarea {
 .ghost:hover { border-color: var(--accent); }
 
 @media (min-width: 52rem) {
+  .top {
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "brand nav . repo theme";
+    gap: 0.6rem 1.5rem;
+  }
+  .nav-links { overflow: visible; }
   .search-filter-bar {
     padding-bottom: 0.7rem;
   }
   .search-row {
     max-width: 34rem;
   }
-  .brand { margin-right: 0; }
-  .top { gap: 0.6rem 1.5rem; }
-  .repo { margin-left: auto; }
 }
 
 /* ---------- Layout ---------- */
