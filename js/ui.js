@@ -35,7 +35,7 @@ function levelBadge(difficulty) {
   const filled = LEVELS[difficulty] || 1;
   const dots = [1, 2, 3].map((i) =>
     h('span', { class: 'dot' + (i <= filled ? ' on' : ''), 'aria-hidden': 'true' }));
-  return h('span', { class: 'level' }, h('span', { class: 'dots' }, dots), LEVEL_LABELS[difficulty] || difficulty);
+  return h('span', { class: 'level', 'data-level': difficulty }, h('span', { class: 'dots' }, dots), LEVEL_LABELS[difficulty] || difficulty);
 }
 
 /* ---------- Sort and filter panel ---------- */
@@ -366,28 +366,53 @@ export function renderHome(root, catalog, actions) {
   root.replaceChildren();
 
   const hero = h('section', { class: 'hero' },
-    h('h1', { class: 'hero-title' }, 'CodePantry'),
-    h('p', { class: 'hero-lede' }, 'Short, tested solutions to common programming problems. Search it, copy it, learn from it.'),
+    h('span', { class: 'hero-eyebrow' }, h('span', { class: 'eyebrow-dot', 'aria-hidden': 'true' }), 'Free & open source · MIT licensed'),
+    h('h1', { class: 'hero-title' }, 'Every snippet you need, ', h('span', { class: 'grad' }, 'clean and tested'), '.'),
+    h('p', { class: 'hero-lede' }, 'Short, tested solutions to common programming problems in a dozen languages. Search it, copy it, learn from it — no fluff, no paywalls.'),
     h('div', { class: 'hero-actions' },
       h('a', { class: 'btn primary lg', href: '#problems' }, 'Browse Problems'),
       h('a', { class: 'btn lg', href: '#about' }, 'Learn About Us')
-    )
+    ),
+    h('ul', { class: 'hero-stats', id: 'hero-stats' })
   );
+
+  // Real counts from the catalogue, so the stats never drift from the data.
+  const problemCount = catalog.problems.length;
+  const languageCount = new Set(catalog.problems.flatMap((p) => p.languages)).size;
+  const categoryCount = new Set(catalog.problems.map((p) => p.category)).size;
+  hero.querySelector('#hero-stats').replaceChildren(
+    h('li', {}, h('span', { class: 'stat-num' }, String(problemCount)), h('span', { class: 'stat-label' }, 'Problems')),
+    h('li', {}, h('span', { class: 'stat-num' }, String(languageCount)), h('span', { class: 'stat-label' }, 'Languages')),
+    h('li', {}, h('span', { class: 'stat-num' }, String(categoryCount)), h('span', { class: 'stat-label' }, 'Categories'))
+  );
+
+  const ICONS = {
+    zap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/><path d="m9 12 2 2 4-4"/></svg>',
+    layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>'
+  };
 
   const features = h('section', { class: 'features' },
     h('div', { class: 'feature-card' },
+      h('span', { class: 'feature-icon', 'aria-hidden': 'true' }),
       h('h3', {}, 'Short & Clean'),
       h('p', {}, 'Every solution is concise, tested, and under 30 lines of code.')
     ),
     h('div', { class: 'feature-card' },
+      h('span', { class: 'feature-icon', 'aria-hidden': 'true' }),
       h('h3', {}, '100% Tested'),
       h('p', {}, 'Automated CI test suites run every snippet against real test inputs.')
     ),
     h('div', { class: 'feature-card' },
+      h('span', { class: 'feature-icon', 'aria-hidden': 'true' }),
       h('h3', {}, 'Multi-Language'),
       h('p', {}, 'Compare implementations side by side in C, C++, Python, Java, JS, Rust, and more.')
     )
   );
+  const iconEls = features.querySelectorAll('.feature-icon');
+  iconEls[0].innerHTML = ICONS.zap;
+  iconEls[1].innerHTML = ICONS.shield;
+  iconEls[2].innerHTML = ICONS.layers;
 
   const whoForSection = h('section', { class: 'home-section' },
     h('h2', { class: 'section-title' }, "Who It's For"),
